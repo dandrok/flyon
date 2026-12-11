@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from flyon.app import wiring
 from flyon.app.config import load_settings
 from flyon.app.wiring import open_capturer, open_notes_provider, open_transcriber
+from flyon.ports.transcriber import TranscriberError
 
 
 @pytest.fixture()
@@ -56,3 +58,38 @@ def test_no_notes_provider_means_no_network_call(settings: object) -> None:
     # AC-48
     with pytest.raises(ValueError, match="no notes provider configured"):
         open_notes_provider(settings)  # type: ignore[arg-type]
+
+
+def test_a_missing_gemini_extra_is_one_error_before_the_meeting_not_one_per_segment(
+    settings: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The extra check runs before the key check, so an install problem names the install."""
+    monkeypatch.setitem(sys.modules, "google.genai", None)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    with pytest.raises(TranscriberError, match=r"flyon\[gemini\]"):
+        open_transcriber(settings, "gemini")  # type: ignore[arg-type]
+
+
+def test_the_gemini_engine_without_a_key_says_which_variable_to_set(
+    settings: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(wiring, "_import_genai", lambda: None)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    with pytest.raises(TranscriberError, match="GOOGLE_API_KEY"):
+        open_transcriber(settings, "gemini")  # type: ignore[arg-type]
+
+
+def test_the_gemini_engine_never_reuses_a_local_model_name(
+    settings: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`model = "small"` is a Whisper name; sending it to the API would be a 404 with no cause."""
+    monkeypatch.setattr(wiring, "_import_genai", lambda: None)
+    monkeypatch.setenv("GOOGLE_API_KEY", "stub-key")
+
+    transcriber = open_transcriber(settings, "gemini")  # type: ignore[arg-type]
+
+    assert transcriber.model.startswith("gemini-")

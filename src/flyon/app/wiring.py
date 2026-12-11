@@ -19,7 +19,7 @@ from flyon.adapters.stt.faster_whisper import (
     FasterWhisperTranscriber,
     _import_faster_whisper,
 )
-from flyon.adapters.stt.gemini import GeminiTranscriber
+from flyon.adapters.stt.gemini import GeminiTranscriber, _import_genai
 from flyon.app.config import Settings
 from flyon.ports.capturer import Capturer
 from flyon.ports.notes import NotesProvider
@@ -74,6 +74,9 @@ def open_transcriber(
             language=settings.language if language is None else language,
         )
     if name in {"gemini", "gemini-transcribe"}:
+        # same rule as faster-whisper: a missing extra is one error now, not one per segment once
+        # the meeting has started
+        _import_genai()
         return GeminiTranscriber(
             _gemini_model(settings.model),
             language=settings.language if language is None else language,
