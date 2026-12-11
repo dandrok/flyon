@@ -137,7 +137,11 @@ def listen(
     title: Annotated[str, typer.Option("--title", help="Name this session.")] = "",
     engine: Annotated[
         str,
-        typer.Option("--engine", help="faster-whisper (default) or fake.", show_default=False),
+        typer.Option(
+            "--engine",
+            help="faster-whisper (default), gemini (cloud, needs GOOGLE_API_KEY) or fake.",
+            show_default=False,
+        ),
     ] = "",
     source: Annotated[
         str,

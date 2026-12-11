@@ -112,6 +112,7 @@ Useful flags:
 | `--quiet` | `listen` | record without printing each line |
 | `--source fake \| wav:<file>` | `listen` | replay a script, or a WAV, instead of the microphone |
 | `--engine fake` | `listen` | scripted text instead of a model — the whole loop with no download |
+| `--engine gemini` | `listen` | Gemini Transcribe 1 in the cloud — needs the `gemini` extra and `GOOGLE_API_KEY` |
 | `--provider ollama \| fake` | `summarize` | override the configured notes provider |
 | `--json` | `sessions`, `show` | print only the payload, so a script can consume it |
 
@@ -159,6 +160,23 @@ threads, `int8`), median of five runs on a 5 s clip:
 `large-v3-turbo` is the better model and stays one config line away for reading a transcript after the
 call. The full tables, the per-model word accuracy and the reasoning are in
 [`docs/VERIFICATION.md`](docs/VERIFICATION.md) and [`docs/adr/005`](docs/adr/005-small-model-on-cpu.md).
+
+### In the cloud
+
+`uv tool install 'flyon[gemini]'` adds a second engine: `--engine gemini` sends each segment to
+Gemini Transcribe 1 and stores the text under `engine = "gemini"`, so a transcript says which engine
+produced which line. It is the batch model, not the streaming one: flyon hands the engine one
+VAD-cut segment at a time, so the streaming model's interim partials have nowhere to appear while
+costing twice as much per minute.
+
+The bill is per minute of audio, not per segment — about **$0.19/hour** at the published rate
+(`$1.25`/1M audio tokens in, `$7.50`/1M text tokens out), which is the whole cost of a long call in
+one number. The key comes from `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) in the environment and nowhere
+else: `--engine gemini` without one exits 2 before the meeting starts.
+
+**This engine breaks the local-first promise, deliberately.** The free tier is usable and its audio
+is used to improve Google's products; the paid tier is not. Nothing is sent until you ask for this
+engine, and no other command gains a network call.
 
 ## Notes
 

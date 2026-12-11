@@ -45,7 +45,8 @@ dependencies = [
 stt = ["faster-whisper>=1.2,<2", "numpy>=2.2,<3"]
 vad = ["silero-vad-lite>=0.4,<1"]
 notes = ["google-genai>=3.3,<4"]
-all = ["flyon[stt,vad,notes]"]
+gemini = ["google-genai>=3.9,<4"]
+all = ["flyon[stt,vad,notes,gemini]"]
 
 [project.scripts]
 flyon = "flyon.cli.main:main"

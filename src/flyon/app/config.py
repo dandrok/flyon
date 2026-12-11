@@ -157,9 +157,10 @@ def write_default_config(settings: Settings, *, force: bool = False) -> Path:
 DEFAULT_CONFIG_TEXT = f"""\
 # flyon configuration. Every key below is optional; these are the defaults.
 store = "sqlite"           # sqlite (queryable) or jsonl (plain append-only files)
-engine = "faster-whisper"
+engine = "faster-whisper"  # faster-whisper (local), gemini (cloud, flyon[gemini] + GOOGLE_API_KEY)
 model = "{DEFAULT_MODEL}"            # 464 MB, ~1.7 s per segment: keeps up live.
                            # "large-v3-turbo" (1.6 GB) transcribes better, ~7 s per segment
+                           # engine = "gemini" ignores this unless it starts with "gemini-"
 language = ""              # empty = decided once per session, then kept.
                            # "pl" or "en" pins it for every segment
 

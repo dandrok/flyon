@@ -19,6 +19,7 @@ from flyon.adapters.stt.faster_whisper import (
     FasterWhisperTranscriber,
     _import_faster_whisper,
 )
+from flyon.adapters.stt.gemini import GeminiTranscriber
 from flyon.app.config import Settings
 from flyon.ports.capturer import Capturer
 from flyon.ports.notes import NotesProvider
@@ -59,7 +60,7 @@ def open_capturer(source: str = "parec") -> Capturer:
 def open_transcriber(
     settings: Settings, engine: str | None = None, language: str | None = None
 ) -> Transcriber:
-    """`faster-whisper` is the default; `fake` proves the pipeline without a download."""
+    """`faster-whisper` is the default; `gemini` is the cloud engine; `fake` scripts the path."""
     name = (engine or settings.engine).strip()
     if name == "fake":
         return FakeTranscriber()
@@ -72,7 +73,21 @@ def open_transcriber(
             cache_dir=settings.cache_dir,
             language=settings.language if language is None else language,
         )
-    raise ValueError(f"unknown engine {name!r}; expected 'faster-whisper' or 'fake'")
+    if name in {"gemini", "gemini-transcribe"}:
+        return GeminiTranscriber(
+            _gemini_model(settings.model),
+            language=settings.language if language is None else language,
+        )
+    raise ValueError(f"unknown engine {name!r}; expected 'faster-whisper', 'gemini' or 'fake'")
+
+
+def _gemini_model(configured: str) -> str:
+    """`settings.model` names a *local* model by default (`small`), which the API would reject.
+
+    Only a `gemini-` name means anything to the cloud engine, so anything else falls back to its own
+    default instead of sending `small` and getting a 404 that names no cause.
+    """
+    return configured if configured.startswith("gemini-") else GeminiTranscriber.DEFAULT_MODEL
 
 
 def open_notes_provider(settings: Settings, provider: str | None = None) -> NotesProvider:

@@ -9,6 +9,9 @@ existing database or CLI invocation may stop working; a patch bump never does.
 
 ### Added
 
+- `flyon listen --engine gemini`: transcribes each segment with Gemini Transcribe 1 instead of a local
+  model. Off by default and opt-in per command — it needs the `gemini` extra and `GOOGLE_API_KEY`, and
+  it is the first code path in flyon that sends audio off this machine.
 - `flyon config` and `flyon config --init`: the first prints where `config.toml` lives and whether it
   exists, the second writes a commented file holding the defaults. Until now the README had to say
   "create it by hand", which is a poor first minute with a new tool.
